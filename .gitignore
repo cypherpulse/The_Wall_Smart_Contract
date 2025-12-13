@@ -108,3 +108,8 @@ dev/
 *secret*
 *private*
 *key*
+
+# Local scripts - never push to GitHub
+commit_script.ps1
+
+commit_script.ps1
