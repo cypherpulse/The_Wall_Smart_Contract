@@ -5,7 +5,6 @@ pragma solidity ^0.8.19;
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
 
 // Errors
@@ -76,6 +75,8 @@ interface ITheWall {
     function getPosts(Category category, uint256 offset, uint256 limit) external view returns (Post[] memory);
     function getReplies(uint256 postId, uint256 offset, uint256 limit) external view returns (Reply[] memory);
     function getUserReputation(address user) external view returns (uint256);
+    function setUserReputation(address user, uint256 reputation) external;
+    function batchSetReputation(address[] calldata users, uint256[] calldata reputations) external;
 }
 
 // Libraries (none additional needed)
@@ -85,7 +86,6 @@ contract TheWall is
     Initializable,
     UUPSUpgradeable,
     AccessControlUpgradeable,
-    ReentrancyGuard,
     PausableUpgradeable,
     ITheWall
 {
@@ -148,6 +148,11 @@ contract TheWall is
 
     // Modifiers
     modifier canPost() {
+        // Give initial reputation to new users
+        if (userReputation[msg.sender] == 0) {
+            userReputation[msg.sender] = 1;
+            emit ReputationUpdated(msg.sender, 1);
+        }
         if (userReputation[msg.sender] < MIN_REPUTATION_TO_POST) {
             revert InsufficientReputation();
         }
@@ -155,6 +160,11 @@ contract TheWall is
     }
 
     modifier canReply() {
+        // Give initial reputation to new users
+        if (userReputation[msg.sender] == 0) {
+            userReputation[msg.sender] = 1;
+            emit ReputationUpdated(msg.sender, 1);
+        }
         if (userReputation[msg.sender] < MIN_REPUTATION_TO_REPLY) {
             revert InsufficientReputation();
         }
@@ -445,7 +455,21 @@ contract TheWall is
         return userReputation[user];
     }
 
+    // Admin functions
+    function setUserReputation(address user, uint256 reputation) external onlyGovernor {
+        userReputation[user] = reputation;
+        emit ReputationUpdated(user, reputation);
+    }
+
+    function batchSetReputation(address[] calldata users, uint256[] calldata reputations) external onlyGovernor {
+        require(users.length == reputations.length, "Arrays length mismatch");
+        for (uint256 i = 0; i < users.length; i++) {
+            userReputation[users[i]] = reputations[i];
+            emit ReputationUpdated(users[i], reputations[i]);
+        }
+    }
+
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.0.2";
     }
 }
