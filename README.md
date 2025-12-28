@@ -89,7 +89,57 @@ TheWall (UUPS Upgradeable)
 - **Network**: Base (Sepolia Testnet & Mainnet)
 - **Proxy Pattern**: UUPS (Universal Upgradeable Proxy Standard)
 
-## 🔌 Smart Contract Interface
+## � Diagrams
+
+### Contract Design
+
+```mermaid
+classDiagram
+    class TheWall {
+        +createPost(bytes32 contentHash, Category category, bool isAnonymous) uint256
+        +createReply(uint256 postId, bytes32 contentHash, bool isAnonymous) uint256
+        +upvotePost(uint256 postId)
+        +downvotePost(uint256 postId)
+        +upvoteReply(uint256 replyId)
+        +downvoteReply(uint256 replyId)
+        +moderatePost(uint256 postId, PostStatus newStatus)
+        +moderateReply(uint256 replyId, PostStatus newStatus)
+        +getPost(uint256 postId) Post
+        +getPosts(Category category, uint256 offset, uint256 limit) Post[]
+        +getReplies(uint256 postId, uint256 offset, uint256 limit) Reply[]
+        +getUserReputation(address user) uint256
+    }
+    class AccessControlUpgradeable {
+        +grantRole(bytes32 role, address account)
+        +revokeRole(bytes32 role, address account)
+        +hasRole(bytes32 role, address account) bool
+    }
+    class UUPSUpgradeable {
+        +upgradeTo(address newImplementation)
+        +upgradeToAndCall(address newImplementation, bytes data)
+    }
+    TheWall --> AccessControlUpgradeable : inherits
+    TheWall --> UUPSUpgradeable : inherits
+```
+
+### System Flow
+
+```mermaid
+flowchart TD
+    A[User Connects Wallet] --> B[Select Category]
+    B --> C[Create Anonymous Post]
+    C --> D[Post Stored on Base Blockchain]
+    D --> E[Community Views Post]
+    E --> F[User Creates Reply]
+    F --> G[Reply Linked to Post]
+    G --> H[Users Vote on Post/Reply]
+    H --> I[Reputation Updated]
+    I --> J[Moderators Review Content]
+    J --> K[Content Moderated if Needed]
+    K --> L[Threaded Discussion Continues]
+```
+
+## �🔌 Smart Contract Interface
 
 ### Core Functions
 
